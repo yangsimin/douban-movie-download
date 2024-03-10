@@ -41,6 +41,8 @@ export async function getManifest() {
         matches: [
           '*://movie.douban.com/subject/*/',
           '*://movie.douban.com/subject/*/?*',
+          '*://book.douban.com/subject/*/',
+          '*://book.douban.com/subject/*/?*',
         ],
         js: ['dist/contentScripts/index.global.js'],
       },
@@ -53,9 +55,10 @@ export async function getManifest() {
     ],
     content_security_policy: {
       extension_pages: isDev
+        // eslint-disable-next-line operator-linebreak
         ? // this is required on dev for Vite script to load
           `script-src \'self\' http://localhost:${port}; object-src \'self\'`
-        : "script-src 'self'; object-src 'self'",
+        : 'script-src \'self\'; object-src \'self\'',
     },
   }
 
