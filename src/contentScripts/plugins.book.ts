@@ -11,4 +11,13 @@ export const bookPlugins: Plugin[] = [
       })
     },
   },
+  {
+    name: 'zlibrary',
+    type: 'download',
+    onClick: (subject: string) => {
+      openUrlByForm('https://zh.zlibrary-global.se/s/', 'get', {
+        q: subject,
+      })
+    },
+  },
 ]
