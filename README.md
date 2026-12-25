@@ -138,7 +138,7 @@ pnpm build        # 生产构建
 pnpm test -- --run
 pnpm typecheck
 pnpm lint
-pnpm test:e2e
+pnpm test:e2e      # 首次运行需先执行 pnpm exec playwright install chromium
 ```
 
 | 版本 | 变更摘要 |

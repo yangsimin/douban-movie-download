@@ -129,6 +129,9 @@ export function parseImportedSettings(json: string): Settings {
   const parsed = JSON.parse(json) as unknown
   if (!parsed || typeof parsed !== 'object')
     throw new Error('配置文件格式不正确')
+  const rawSites = (parsed as Partial<Settings>).sites
+  if (!Array.isArray(rawSites) || rawSites.length === 0)
+    throw new Error('配置文件中没有有效站点')
   const normalized = normalizeSettings(parsed)
   if (normalized.sites.length === 0)
     throw new Error('配置文件中没有有效站点')
