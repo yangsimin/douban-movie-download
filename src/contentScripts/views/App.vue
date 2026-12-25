@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import 'uno.css'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { getHost, hideOnPage, placeHost } from '../host'
+import { getHost, hideOnPage, isHiddenOnPage, placeHost } from '../host'
+import { watchRouteChanges } from '../route'
 import {
   buildQuery,
   copyText,
@@ -17,7 +18,7 @@ import {
   saveSettings,
   watchSettings,
 } from '~/core'
-import type { Settings, SiteDefinition, SubjectInfo, ThemeMode } from '~/core'
+import type { QueryOption, Settings, SiteDefinition, SubjectInfo, ThemeMode } from '~/core'
 
 const props = defineProps<{
   initialSettings: Settings
@@ -36,6 +37,7 @@ const feedback = ref<{ type: 'error' | 'info'; text: string } | null>(null)
 const systemDark = ref(false)
 let feedbackTimer: number | undefined
 let unwatchSettings: (() => void) | undefined
+let unwatchRoute: (() => void) | undefined
 
 const themeClass = computed(() => {
   const theme: ThemeMode = settings.value.theme
@@ -70,6 +72,17 @@ const groups = computed(() => [
   { key: 'online', label: '在线观看', sites: sites.value.filter(site => site.category === 'online') },
 ].filter(group => group.sites.length > 0))
 
+const lastReuse = computed(() => {
+  const current = currentSubject.value
+  if (!current)
+    return null
+  const entry = settings.value.history.find(item => item.title === current.title && item.pageType === current.pageType)
+  if (!entry)
+    return null
+  const site = settings.value.sites.find(item => item.id === entry.siteId && item.enabled)
+  return site ? { site, query: entry.query } : null
+})
+
 function notify(text: string, type: 'error' | 'info' = 'info') {
   feedback.value = { text, type }
   window.clearTimeout(feedbackTimer)
@@ -95,6 +108,26 @@ async function handleSiteClick(site: SiteDefinition) {
   if (!result.ok)
     notify(result.error || '打开检索页失败', 'error')
   await persist(recordLaunch(settings.value, { site, subject: currentSubject.value, query: query.value, ok: result.ok }))
+}
+
+async function handleReuse() {
+  if (!lastReuse.value || !currentSubject.value)
+    return
+  const { site, query } = lastReuse.value
+  const result = openSite(site, query)
+  if (!result.ok)
+    notify(result.error || '打开检索页失败', 'error')
+  await persist(recordLaunch(settings.value, { site, subject: currentSubject.value, query, ok: result.ok }))
+}
+
+function handleOptionClick(option: QueryOption) {
+  if (option.strategy) {
+    strategy.value = option.strategy
+  }
+  else {
+    customQuery.value = option.query
+    notify(`已切换为：${option.label}`)
+  }
 }
 
 async function handleCopy() {
@@ -140,6 +173,22 @@ watch(strategy, (value) => {
   persist(settings.value)
 })
 
+function handleRouteChange(url: string) {
+  subject.value = extractSubject(document, url)
+  manualMode.value = false
+  manualTitle.value = ''
+  customQuery.value = ''
+  showAdvanced.value = false
+  collapsed.value = settings.value.defaultCollapsed
+  const host = getHost()
+  if (host) {
+    if (isHiddenOnPage())
+      host.remove()
+    else
+      placeHost(host, settings.value.uiMode)
+  }
+}
+
 onMounted(() => {
   const media = window.matchMedia('(prefers-color-scheme: dark)')
   systemDark.value = media.matches
@@ -151,11 +200,13 @@ onMounted(() => {
     if (host)
       placeHost(host, next.uiMode)
   })
+  unwatchRoute = watchRouteChanges(handleRouteChange)
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown)
   unwatchSettings?.()
+  unwatchRoute?.()
   window.clearTimeout(feedbackTimer)
 })
 </script>
@@ -189,6 +240,15 @@ onUnmounted(() => {
         <button class="mini-btn" type="button" :aria-expanded="showAdvanced" @click="showAdvanced = !showAdvanced">
           {{ showAdvanced ? '收起' : '编辑' }}
         </button>
+        <button
+          v-if="lastReuse"
+          class="mini-btn"
+          type="button"
+          :title="`复用上次使用的站点：${lastReuse.site.name}`"
+          @click="handleReuse"
+        >
+          复用上次
+        </button>
       </div>
 
       <div v-if="showAdvanced && currentSubject" class="advanced-panel">
@@ -202,11 +262,11 @@ onUnmounted(() => {
         <div v-if="queryOptions.length" class="strategy-row">
           <button
             v-for="option in queryOptions"
-            :key="option.value"
+            :key="option.key"
             class="strategy-btn"
-            :class="{ active: !customQuery && strategy === option.value }"
+            :class="{ active: option.strategy ? (!customQuery && strategy === option.strategy) : customQuery === option.query }"
             type="button"
-            @click="strategy = option.value"
+            @click="handleOptionClick(option)"
           >
             {{ option.label }}
           </button>
