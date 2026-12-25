@@ -54,9 +54,16 @@ export function openSite(site: SiteDefinition, query: string, doc: Document = do
     return { ok: false, error: '搜索词为空' }
 
   if (site.method === 'get') {
-    const win = window.open(buildGetUrl(site, safeQuery), '_blank', 'noopener,noreferrer')
+    // 不能在 features 中传 noopener：Chrome 此时恒返回 null，无法与“被拦截”区分
+    const win = window.open(buildGetUrl(site, safeQuery), '_blank')
     if (!win)
       return { ok: false, blocked: true, error: '新标签页被浏览器拦截，请允许本站点弹窗后重试' }
+    try {
+      win.opener = null
+    }
+    catch {
+      // 跨域窗口可能禁止写入 opener，忽略即可
+    }
     return { ok: true }
   }
 

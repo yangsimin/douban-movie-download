@@ -52,10 +52,13 @@ describe('createLaunchForm', () => {
 })
 
 describe('openSite', () => {
-  it('GET 成功时打开新标签页', () => {
-    const open = vi.spyOn(window, 'open').mockReturnValue({} as Window)
+  it('GET 成功时打开新标签页并切断 opener', () => {
+    const win = { opener: window } as unknown as Window
+    const open = vi.spyOn(window, 'open').mockReturnValue(win)
     expect(openSite(getSite, '示例影片').ok).toBe(true)
     expect(open).toHaveBeenCalledOnce()
+    expect(open.mock.calls[0]).toHaveLength(2)
+    expect(win.opener).toBeNull()
     open.mockRestore()
   })
 

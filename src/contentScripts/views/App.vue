@@ -5,6 +5,7 @@ import { getHost, hideOnPage, isHiddenOnPage, placeHost } from '../host'
 import { hostStyleVars, sampleHostStyle } from '../hostStyle'
 import { watchRouteChanges } from '../route'
 import {
+  OPEN_OPTIONS_MESSAGE,
   buildQuery,
   copyText,
   detectPageType,
@@ -152,8 +153,15 @@ function handleManual() {
     notify('请输入标题后再使用', 'error')
 }
 
-function handleOpenOptions() {
-  browser.runtime.openOptionsPage()
+async function handleOpenOptions() {
+  try {
+    const response = await browser.runtime.sendMessage({ type: OPEN_OPTIONS_MESSAGE }) as { ok?: boolean } | undefined
+    if (!response?.ok)
+      notify('无法打开配置中心，请从扩展图标进入', 'error')
+  }
+  catch {
+    notify('无法打开配置中心，请从扩展图标进入', 'error')
+  }
 }
 
 function handleKeydown(event: KeyboardEvent) {

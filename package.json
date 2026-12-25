@@ -1,7 +1,7 @@
 {
   "name": "douban-movie-download",
   "displayName": "Douban Movie Download",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "packageManager": "pnpm@8.3.1",
   "description": "豆瓣条目页结构化检索入口：识别条目元数据，管理可配置的外站检索链接",
