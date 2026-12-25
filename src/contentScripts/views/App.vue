@@ -476,6 +476,7 @@ onUnmounted(() => {
 }
 
 .tools-panel {
+  max-width: 680px;
   margin: 4px 0 2px;
   padding: 5px 0 0;
   border-top: 1px dashed var(--host-border);
