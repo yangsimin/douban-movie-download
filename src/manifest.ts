@@ -3,6 +3,13 @@ import type { Manifest } from 'webextension-polyfill'
 import type PkgType from '../package.json'
 import { isDev, isFirefox, port, r } from '../scripts/utils'
 
+const DOUBAN_HOSTS = [
+  'https://movie.douban.com/*',
+  'https://book.douban.com/*',
+  'https://music.douban.com/*',
+  'https://game.douban.com/*',
+]
+
 export async function getManifest() {
   const pkg = (await fs.readJSON(r('package.json'))) as typeof PkgType
 
@@ -34,8 +41,8 @@ export async function getManifest() {
       48: './assets/icon-512.png',
       128: './assets/icon-512.png',
     },
-    permissions: ['tabs', 'storage', 'activeTab'],
-    host_permissions: ['*://*/*'],
+    permissions: ['storage', 'activeTab'],
+    host_permissions: DOUBAN_HOSTS,
     content_scripts: [
       {
         matches: [
@@ -43,6 +50,10 @@ export async function getManifest() {
           '*://movie.douban.com/subject/*/?*',
           '*://book.douban.com/subject/*/',
           '*://book.douban.com/subject/*/?*',
+          '*://music.douban.com/subject/*/',
+          '*://music.douban.com/subject/*/?*',
+          '*://game.douban.com/subject/*/',
+          '*://game.douban.com/subject/*/?*',
         ],
         js: ['dist/contentScripts/index.global.js'],
       },
@@ -50,7 +61,7 @@ export async function getManifest() {
     web_accessible_resources: [
       {
         resources: ['dist/contentScripts/style.css'],
-        matches: ['<all_urls>'],
+        matches: DOUBAN_HOSTS,
       },
     ],
     content_security_policy: {

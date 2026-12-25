@@ -1,10 +1,10 @@
 {
   "name": "douban-movie-download",
   "displayName": "Douban Movie Download",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@8.3.1",
-  "description": "[description]",
+  "description": "豆瓣条目页结构化检索入口：识别条目元数据，管理可配置的外站检索链接",
   "scripts": {
     "dev": "npm run clear && cross-env NODE_ENV=development run-p dev:*",
     "dev-firefox": "npm run clear && cross-env NODE_ENV=development EXTENSION=firefox run-p dev:*",

@@ -1,91 +1,59 @@
 <script setup lang="ts">
 import 'uno.css'
-import { moviePlugins } from '../plugins.movie'
-import { bookPlugins } from '../plugins.book'
+import { onMounted, ref } from 'vue'
+import { buildQuery, extractSubject, getSitesForPage, loadSettings, openSite, recordLaunch, saveSettings, watchSettings } from '~/core'
+import type { Settings, SiteDefinition, SubjectInfo } from '~/core'
 
-export interface Plugin {
-  name: string
-  type: 'download' | 'online'
-  onClick: (movieName: string) => void
+const settings = ref<Settings | null>(null)
+const subject = ref<SubjectInfo | null>(extractSubject(document, location.href))
+const downloadSites = ref<SiteDefinition[]>([])
+const onlineSites = ref<SiteDefinition[]>([])
+
+function refresh(state: Settings) {
+  settings.value = state
+  const sites = subject.value ? getSitesForPage(state.sites, subject.value.pageType) : []
+  downloadSites.value = sites.filter(site => site.category === 'download')
+  onlineSites.value = sites.filter(site => site.category === 'online')
 }
 
-type PageType = 'movie' | 'book'
+onMounted(async () => {
+  refresh(await loadSettings())
+  watchSettings(refresh)
+})
 
-const pageType: PageType = location.host === 'movie.douban.com' ? 'movie' : 'book'
-
-const subject = getSubject(pageType)
-const plugins: Plugin[] = getPlugins(pageType)
-
-const downloadPlugins = plugins.filter(p => p.type === 'download')
-const onlinePlugins = plugins.filter(p => p.type === 'online')
-
-const containerStyle = {
-  fontSize: '11px',
-  margin: '5px 0',
-}
-const titleStyle = {
-  display: 'inline-block',
-  fontSize: '14px',
-  width: '5em',
-}
-const buttonContainerStyle = {
-  display: 'inline-flex',
-  justifyContent: 'flex-start',
-  alignItems: 'center',
-  gap: '4px',
-}
-const buttonStyle = {
-  padding: '5px 10px',
-  border: '1px solid #fff',
-  borderRadius: '3px',
-  backgroundColor: '#007722',
-  color: '#fff',
-  cursor: 'pointer',
-}
-
-function getSubject(pageType: PageType) {
-  if (pageType === 'movie') {
-    const title = document.querySelector('.related-info > h2')
-    return title?.firstElementChild?.textContent?.replace('的剧情简介', '')
-  }
-  else {
-    const title = document.querySelector('h1 > :first-child')
-    return title?.textContent
-  }
-}
-
-function getPlugins(pageType: PageType) {
-  return pageType === 'movie' ? moviePlugins : bookPlugins
+async function handleClick(site: SiteDefinition) {
+  if (!subject.value || !settings.value)
+    return
+  const query = buildQuery(subject.value, settings.value.queryStrategy)
+  const result = openSite(site, query)
+  if (result.ok)
+    refresh(await saveSettings(recordLaunch(settings.value, { site, subject: subject.value, query, ok: true })))
 }
 </script>
 
 <template>
-  <Teleport v-if="subject" to="h1">
-    <div v-if="downloadPlugins.length" :style="containerStyle">
-      <span :style="titleStyle">马上下载:</span>
-      <div :style="buttonContainerStyle">
-        <button
-          v-for="plugin in downloadPlugins"
-          :key="plugin.name"
-          :style="buttonStyle"
-          @click="plugin.onClick(subject)"
-        >
-          {{ plugin.name }}
-        </button>
-      </div>
+  <Teleport v-if="subject && settings?.enabled" to="h1">
+    <div style="font-size: 11px; margin: 5px 0;">
+      <span style="display: inline-block; font-size: 14px; width: 5em;">马上下载:</span>
+      <button
+        v-for="site in downloadSites"
+        :key="site.id"
+        style="padding: 5px 10px; margin-right: 4px; border: 1px solid #fff; border-radius: 3px; background: #007722; color: #fff; cursor: pointer;"
+        @click="handleClick(site)"
+      >
+        {{ site.name }}
+      </button>
     </div>
-    <div v-if="onlinePlugins.length" :style="containerStyle">
-      <span :style="titleStyle">在线观看:</span>
-      <div :style="buttonContainerStyle">
-        <button
-          v-for="plugin in onlinePlugins"
-          :key="plugin.name"
-          :style="buttonStyle"
-          @click="plugin.onClick(subject)"
-        >
-          {{ plugin.name }}
-        </button>
-      </div>
+    <div v-if="onlineSites.length" style="font-size: 11px; margin: 5px 0;">
+      <span style="display: inline-block; font-size: 14px; width: 5em;">在线观看:</span>
+      <button
+        v-for="site in onlineSites"
+        :key="site.id"
+        style="padding: 5px 10px; margin-right: 4px; border: 1px solid #fff; border-radius: 3px; background: #007722; color: #fff; cursor: pointer;"
+        @click="handleClick(site)"
+      >
+        {{ site.name }}
+      </button>
     </div>
   </Teleport>
 </template>
