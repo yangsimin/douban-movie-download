@@ -1,30 +1,27 @@
-/* eslint-disable no-console */
-import { onMessage } from 'webext-bridge/content-script'
 import { createApp } from 'vue'
 import App from './views/App.vue'
+import { createHost, isHiddenOnPage, placeHost } from './host'
+import { extractSubject, loadSettings } from '~/core'
 import { setupApp } from '~/logic/common-setup'
 
-// Firefox `browser.tabs.executeScript()` requires scripts return a primitive value
-(() => {
-  console.info('[douban-movie-download] Hello world from content script')
+void (async () => {
+  const settings = await loadSettings()
+  if (!settings.enabled || isHiddenOnPage())
+    return
 
-  // communication example: send previous tab title from background page
-  onMessage('tab-prev', ({ data }) => {
-    console.log(`[douban-movie-download] Navigate from page "${data.title}"`)
-  })
-
-  // mount component to context window
-  const container = document.createElement('div')
-  container.id = __NAME__
+  const subject = extractSubject(document, location.href)
+  const host = createHost()
   const root = document.createElement('div')
   const styleEl = document.createElement('link')
-  const shadowDOM = container.attachShadow?.({ mode: __DEV__ ? 'open' : 'closed' }) || container
+  const shadowDOM = host.attachShadow?.({ mode: __DEV__ ? 'open' : 'closed' }) || host
+
   styleEl.setAttribute('rel', 'stylesheet')
   styleEl.setAttribute('href', browser.runtime.getURL('dist/contentScripts/style.css'))
   shadowDOM.appendChild(styleEl)
   shadowDOM.appendChild(root)
-  document.body.appendChild(container)
-  const app = createApp(App)
+
+  placeHost(host, settings.uiMode)
+  const app = createApp(App, { initialSettings: settings, initialSubject: subject })
   setupApp(app)
   app.mount(root)
 })()
