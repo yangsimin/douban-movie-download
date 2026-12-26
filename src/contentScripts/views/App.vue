@@ -60,7 +60,11 @@ const query = computed(() => {
 const sites = computed(() => currentSubject.value ? getSitesForPage(settings.value.sites, currentSubject.value.pageType) : [])
 const groups = computed(() => [
   { key: 'download', label: '马上下载', sites: sites.value.filter(site => site.category === 'download') },
-  { key: 'online', label: '在线观看', sites: sites.value.filter(site => site.category === 'online') },
+  {
+    key: 'online',
+    label: currentSubject.value?.pageType === 'book' ? '在线阅读' : '在线观看',
+    sites: sites.value.filter(site => site.category === 'online'),
+  },
 ].filter(group => group.sites.length > 0))
 
 const lastReuse = computed(() => {

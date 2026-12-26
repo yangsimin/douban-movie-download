@@ -3,7 +3,8 @@ import { DEFAULT_SITES, cloneSites, validateSite } from './sites'
 import type { HistoryEntry, QueryStrategy, Settings, SiteDefinition, ThemeMode, UiMode } from './types'
 
 export const SETTINGS_KEY = 'douban-entry-settings'
-export const SETTINGS_VERSION = 1
+/** v2：刷新内置站点清单（2026-12 实测核验，移除失效入口并新增可用入口） */
+export const SETTINGS_VERSION = 2
 
 const UI_MODES: UiMode[] = ['inline', 'floating']
 const THEMES: ThemeMode[] = ['auto', 'light', 'dark']
@@ -84,6 +85,20 @@ export function normalizeSettings(input: unknown): Settings {
 
   const raw = input as Partial<Settings>
   const historyLimit = clampNumber(raw.historyLimit, 0, 200, defaults.historyLimit)
+  const rawVersion = typeof raw.settingsVersion === 'number' ? raw.settingsVersion : 1
+  let sites = normalizeSites(raw.sites)
+  let siteStats: Settings['siteStats'] = (raw.siteStats && typeof raw.siteStats === 'object') ? { ...raw.siteStats } : {}
+
+  if (rawVersion < SETTINGS_VERSION) {
+    // 旧版内置站点已被移除或迁移：替换为最新内置清单，保留用户自定义站点与仍有效站点的统计
+    const freshDefaults = cloneSites()
+    const defaultIds = new Set(freshDefaults.map(site => site.id))
+    const customSites = sites.filter(site => !site.builtin && !defaultIds.has(site.id))
+    sites = [...freshDefaults, ...customSites]
+    const validIds = new Set(sites.map(site => site.id))
+    siteStats = Object.fromEntries(Object.entries(siteStats).filter(([id]) => validIds.has(id)))
+  }
+
   return {
     settingsVersion: SETTINGS_VERSION,
     enabled: raw.enabled !== false,
@@ -94,8 +109,8 @@ export function normalizeSettings(input: unknown): Settings {
     historyEnabled: raw.historyEnabled === true,
     historyLimit,
     failureThreshold: clampNumber(raw.failureThreshold, 1, 20, defaults.failureThreshold),
-    sites: normalizeSites(raw.sites),
-    siteStats: (raw.siteStats && typeof raw.siteStats === 'object') ? { ...raw.siteStats } : {},
+    sites,
+    siteStats,
     history: normalizeHistory(raw.history, historyLimit),
   }
 }
