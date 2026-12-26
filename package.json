@@ -1,6 +1,6 @@
 {
-  "name": "douban-movie-download",
-  "displayName": "Douban Movie Download",
+  "name": "ext-douban-search",
+  "displayName": "Douban Search",
   "version": "1.2.0",
   "private": true,
   "packageManager": "pnpm@8.3.1",
